@@ -1,25 +1,44 @@
-# Secure_Messenger
 
-Applied Cryptography Collaborative Project
+# PqMessenger - Development Setup
 
-## Run the demo with Docker
+## Prerequisites
+- Git
+- .NET 10 SDK
+- Windows, macOS, or Linux
 
-From the repository root, build the image once:
-
-```bash
-docker build -t secure-messenger .
-```
-
-Then run the program:
+Check your .NET installation:
 
 ```bash
-docker run --rm secure-messenger
+dotnet --version
 ```
 
-To pass a message to the demo:
+## Clone the repository
 
 ```bash
-docker run --rm secure-messenger "Hello Alice"
+git clone <YOUR_GITHUB_REPOSITORY_URL>
+cd PqMessenger
 ```
 
-The demo exercises hashing, ML-KEM key exchange, AES-256-GCM encryption/decryption and tamper detection, plus ML-DSA signing and signature verification. The Alpine-based image provides the native cryptography support required for ML-KEM and ML-DSA.
+## Restore dependencies
+
+```bash
+dotnet restore PqMessenger.Client/PqMessenger.Client.csproj
+```
+
+## Build the client
+
+```bash
+dotnet build PqMessenger.Client/PqMessenger.Client.csproj
+```
+
+## Run the Avalonia application
+
+```bash
+dotnet run --project PqMessenger.Client/PqMessenger.Client.csproj
+```
+
+## Build the server
+
+```bash
+dotnet build SimpleMessenger.csproj
+```
