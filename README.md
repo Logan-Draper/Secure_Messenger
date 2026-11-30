@@ -2,20 +2,24 @@
 
 Applied Cryptography Collaborative Project
 
-## Run with Docker
+## Run the demo with Docker
 
-From the repository root:
-
-```bash
-docker compose up --build
-```
-
-Open `http://localhost:8080` on the host machine. To let another device on the same network connect, find the host's LAN IP address and open `http://<LAN-IP>:8080` on the second device. Docker publishes the service on all host interfaces.
-
-Check the container health endpoint at `http://localhost:8080/health`.
-
-Stop the service with:
+From the repository root, build the image once:
 
 ```bash
-docker compose down
+docker build -t secure-messenger .
 ```
+
+Then run the program:
+
+```bash
+docker run --rm secure-messenger
+```
+
+To pass a message to the demo:
+
+```bash
+docker run --rm secure-messenger "Hello Alice"
+```
+
+The demo exercises hashing, ML-KEM key exchange, AES-256-GCM encryption/decryption and tamper detection, plus ML-DSA signing and signature verification. The Alpine-based image provides the native cryptography support required for ML-KEM and ML-DSA.

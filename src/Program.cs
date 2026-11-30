@@ -5,8 +5,7 @@ using System;
 namespace PqMessenger;
 
 /// <summary>
-/// Simple demo driver. Shows the pieces that exist so far: hashing and AES-256-GCM encryption.
-/// Key exchange, signing and the mailbox plug in here once they are written.
+/// Demonstrates hashing, ML-KEM key exchange, AES-256-GCM encryption, and ML-DSA signatures.
 /// </summary>
 
 
@@ -122,12 +121,20 @@ public static class Program
         );
 
         Console.WriteLine($"Hash matches: {hashMatches}");
+
+        if (!hashMatches)
+        {
+            throw new CryptographicException("Decrypted message hash does not match.");
+        }
+
         Console.WriteLine();
 
         // 8. Test tamper detection.
         Console.WriteLine("8. TAMPER DETECTION");
 
         sealedMessage[0] ^= 0x01;
+
+        bool ciphertextTamperRejected;
 
         try
         {
@@ -138,16 +145,70 @@ public static class Program
                 header
             );
 
-            Console.WriteLine("ERROR: Tampered message was accepted.");
+            ciphertextTamperRejected = false;
         }
         catch (CryptographicException)
         {
-            Console.WriteLine("Tampered message rejected successfully.");
+            ciphertextTamperRejected = true;
         }
 
-        // 9. Clear sensitive key material.
+        Console.WriteLine($"Tampered ciphertext rejected: {ciphertextTamperRejected}");
+
+        if (!ciphertextTamperRejected)
+        {
+            throw new CryptographicException(
+                "AES-GCM accepted modified ciphertext.");
+        }
+
+        // 9. Sign the message and verify the signature.
+        Console.WriteLine("9. ML-DSA SIGNATURE");
+
+        PqKeyPair signingKeys = Signing.GenerateKeyPair();
+        byte[] signature = Signing.Sign(
+            plaintext,
+            signingKeys.PrivateKey,
+            signingKeys.Level
+        );
+
+        bool signatureValid = Signing.Verify(
+            plaintext,
+            signature,
+            signingKeys.PublicKey,
+            signingKeys.Level
+        );
+
+        Console.WriteLine($"Signature verified: {signatureValid}");
+
+        if (!signatureValid)
+        {
+            throw new CryptographicException("ML-DSA signature verification failed.");
+        }
+
+        Console.WriteLine();
+
+        // 10. Verify that a signature does not validate for a modified message.
+        Console.WriteLine("10. SIGNATURE TAMPER DETECTION");
+
+        byte[] tamperedPlaintext = Encoding.UTF8.GetBytes(message + "!");
+        bool tamperedMessageAccepted = Signing.Verify(
+            tamperedPlaintext,
+            signature,
+            signingKeys.PublicKey,
+            signingKeys.Level
+        );
+
+        Console.WriteLine($"Tampered message accepted: {tamperedMessageAccepted}");
+
+        if (tamperedMessageAccepted)
+        {
+            throw new CryptographicException(
+                "ML-DSA accepted a signature for a modified message.");
+        }
+
+        // 11. Clear sensitive key material.
         CryptographicOperations.ZeroMemory(aliceKey);
         CryptographicOperations.ZeroMemory(bobKey);
+        CryptographicOperations.ZeroMemory(signingKeys.PrivateKey);
 
         Console.WriteLine();
         Console.WriteLine("=== DEMONSTRATION COMPLETE ===");
