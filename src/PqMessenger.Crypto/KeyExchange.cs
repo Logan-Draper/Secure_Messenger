@@ -1,5 +1,4 @@
-// ML-KEM-68
-
+// ML-KEM-768
 using System;
 using System.Security.Cryptography;
 using System.Text;
