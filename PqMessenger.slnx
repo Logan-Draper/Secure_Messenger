@@ -1,0 +1,7 @@
+<Solution>
+  <Folder Name="/PqMessenger/">
+    <Project Path="PqMessenger/PqMessenger.Client/PqMessenger.Client.csproj" />
+    <Project Path="PqMessenger/PqMessenger.Crypto/PqMessenger.Crypto.csproj" />
+    <Project Path="PqMessenger/PqMessenger.Server/PqMessenger.Server.csproj" />
+  </Folder>
+</Solution>
