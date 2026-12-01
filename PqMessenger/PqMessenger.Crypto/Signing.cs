@@ -1,12 +1,15 @@
 using System;
 using System.Text;
-using System.Security.Cryptography;
+using Org.BouncyCastle.Crypto.Generators;
+using Org.BouncyCastle.Crypto.Parameters;
+using Org.BouncyCastle.Crypto.Signers;
+using Org.BouncyCastle.Security;
 
 namespace PqMessenger.Crypto;
 
 /// <summary>
 /// Quantum-resistant digital signatures using ML-DSA (CRYSTALS-Dilithium, FIPS 204),
-/// via the native .NET implementation in System.Security.Cryptography (.NET 10+).
+/// via Bouncy Castle's managed implementation.
 ///
 /// Why this replaces RSA/ECDSA/Ed25519:
 ///  - Shor's algorithm solves integer factorization and discrete log in polynomial time on a
@@ -19,8 +22,7 @@ namespace PqMessenger.Crypto;
 ///    against Grover's algorithm with adequate output size (see Hashing.cs), so only the
 ///    public-key signature step needed a quantum-safe replacement.
 ///
-/// Requires: .NET 10 or later (no NuGet package needed). The ML-DSA API is still marked
-/// [Experimental] (SYSLIB5006) as of .NET 10, so this file suppresses that warning locally.
+/// The Bouncy Castle ML-DSA implementation is experimental and may change between releases.
 ///
 /// Parameter sets (choose based on your security/size needs):
 ///   ML-DSA-44  -> NIST Level 2 (smallest, ~128-bit classical security)
@@ -55,17 +57,16 @@ public sealed class PqKeyPair
 /// <summary>
 /// Post-quantum secure signer/verifier using ML-DSA (CRYSTALS-Dilithium, FIPS 204).
 /// </summary>
-#pragma warning disable SYSLIB5006 // MLDsa is experimental as of .NET 10
 public static class Signing
 {
     /// <summary>Default parameter set used when none is specified.</summary>
     public const MLDsaLevel DefaultLevel = MLDsaLevel.Level3_MLDsa65;
 
-    private static MLDsaAlgorithm ResolveAlgorithm(MLDsaLevel level) => level switch
+    private static MLDsaParameters ResolveAlgorithm(MLDsaLevel level) => level switch
     {
-        MLDsaLevel.Level2_MLDsa44 => MLDsaAlgorithm.MLDsa44,
-        MLDsaLevel.Level3_MLDsa65 => MLDsaAlgorithm.MLDsa65,
-        MLDsaLevel.Level5_MLDsa87 => MLDsaAlgorithm.MLDsa87,
+        MLDsaLevel.Level2_MLDsa44 => MLDsaParameters.ml_dsa_44,
+        MLDsaLevel.Level3_MLDsa65 => MLDsaParameters.ml_dsa_65,
+        MLDsaLevel.Level5_MLDsa87 => MLDsaParameters.ml_dsa_87,
         _ => throw new ArgumentOutOfRangeException(nameof(level))
     };
 
@@ -76,12 +77,14 @@ public static class Signing
     public static PqKeyPair GenerateKeyPair(MLDsaLevel level = DefaultLevel)
     {
         var algorithm = ResolveAlgorithm(level);
-        using MLDsa mlDsa = MLDsa.GenerateKey(algorithm);
+        var generator = new MLDsaKeyPairGenerator();
+        generator.Init(new MLDsaKeyGenerationParameters(new SecureRandom(), algorithm));
 
-        byte[] publicKey = mlDsa.ExportMLDsaPublicKey();
-        byte[] privateKey = mlDsa.ExportMLDsaPrivateKey();
+        var keyPair = generator.GenerateKeyPair();
+        var publicKey = (MLDsaPublicKeyParameters)keyPair.Public;
+        var privateKey = (MLDsaPrivateKeyParameters)keyPair.Private;
 
-        return new PqKeyPair(publicKey, privateKey, level);
+        return new PqKeyPair(publicKey.GetEncoded(), privateKey.GetEncoded(), level);
     }
 
     /// <summary>
@@ -94,8 +97,12 @@ public static class Signing
         if (privateKeyBytes == null) throw new ArgumentNullException(nameof(privateKeyBytes));
 
         var algorithm = ResolveAlgorithm(level);
-        using MLDsa mlDsa = MLDsa.ImportMLDsaPrivateKey(algorithm, privateKeyBytes);
-        return mlDsa.SignData(message);
+        MLDsaPrivateKeyParameters privateKey =
+            MLDsaPrivateKeyParameters.FromEncoding(algorithm, privateKeyBytes);
+        var signer = new MLDsaSigner(algorithm, deterministic: false);
+        signer.Init(true, new ParametersWithRandom(privateKey, new SecureRandom()));
+        signer.BlockUpdate(message, 0, message.Length);
+        return signer.GenerateSignature();
     }
 
     /// <summary>
@@ -110,8 +117,12 @@ public static class Signing
         try
         {
             var algorithm = ResolveAlgorithm(level);
-            using MLDsa mlDsa = MLDsa.ImportMLDsaPublicKey(algorithm, publicKeyBytes);
-            return mlDsa.VerifyData(message, signature);
+            MLDsaPublicKeyParameters publicKey =
+                MLDsaPublicKeyParameters.FromEncoding(algorithm, publicKeyBytes);
+            var signer = new MLDsaSigner(algorithm, deterministic: true);
+            signer.Init(false, publicKey);
+            signer.BlockUpdate(message);
+            return signer.VerifySignature(signature);
         }
         catch
         {
@@ -127,8 +138,6 @@ public static class Signing
     public static bool Verify(string message, byte[] signature, byte[] publicKeyBytes, MLDsaLevel level = DefaultLevel)
         => Verify(Encoding.UTF8.GetBytes(message), signature, publicKeyBytes, level);
 }
-#pragma warning restore SYSLIB5006
-
 // -----------------------------------------------------------------------
 // Example usage:
 //
@@ -147,7 +156,6 @@ public static class Signing
 // Store keys.PublicKey / keys.PrivateKey (e.g. Base64) alongside keys.Level,
 // since the level must match when signing/verifying later.
 //
-// Requires the project to target .NET 10 (<TargetFramework>net10.0</TargetFramework>) or later.
-// No NuGet package is needed - MLDsa ships in System.Security.Cryptography.
+// Uses Bouncy Castle's managed ML-DSA implementation.
 // -----------------------------------------------------------------------
 

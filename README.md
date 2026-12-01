@@ -18,24 +18,44 @@ The application allows independent users to register, add friends, and exchange 
 ## Prerequisites
 
 - Git
-- .NET 10 SDK
-- Windows, macOS, or Linux
-- Operating system and cryptographic runtime support for ML-KEM and ML-DSA
+- .NET 10 SDK (needed to build and run from source)
+- A desktop environment supported by Avalonia
 
-Check your .NET installation:
+ML-KEM and ML-DSA use Bouncy Castle's managed implementations, so they do not require OpenSSL 3.5 or distro-specific PQC support. The OS must still be supported by .NET 10 and Avalonia, and satisfy their runtime dependencies. See Microsoft's [.NET Linux installation guide](https://learn.microsoft.com/dotnet/core/install/linux) for supported distributions and SDK setup.
+
+### Linux desktop dependencies
+
+Avalonia requires X11 and font libraries. On Ubuntu or Debian, install them with:
+
+```bash
+sudo apt update
+sudo apt install libx11-6 libice6 libsm6 libfontconfig1
+```
+
+On Fedora or Red Hat Enterprise Linux, install the equivalent packages:
+
+```bash
+sudo dnf install libX11 libICE libSM fontconfig
+```
+
+For other distributions, install the equivalent packages using that distro's package manager. See [Avalonia's Linux deployment documentation](https://docs.avaloniaui.net/docs/deployment/linux).
+
+Check that the .NET 10 SDK is installed:
 
 ```bash
 dotnet --version
 ```
 
+The version should start with `10.`.
+
 ## Clone the Repository
 
 ```bash
 git clone https://github.com/Logan-Draper/Secure_Messenger.git
-cd PqMessenger
+cd Secure_Messenger/PqMessenger
 ```
 
-Navigate to the directory containing `SimpleMessenger.csproj` before running the following commands.
+Run the following commands from the `PqMessenger` directory (the directory containing `SimpleMessenger.csproj`).
 
 ## Restore Dependencies
 
@@ -132,7 +152,7 @@ PqMessenger/
 - Contact public keys require independent verification.
 - Perfect forward secrecy is not implemented.
 - Offline messaging is not supported.
-- Cross-platform compatibility depends on cryptographic runtime support.
+- Running the desktop client still depends on .NET 10 and Avalonia runtime support for the operating system.
 
 ## Project Purpose
 
