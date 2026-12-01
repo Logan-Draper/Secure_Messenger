@@ -31,7 +31,7 @@ dotnet --version
 ## Clone the Repository
 
 ```bash
-git clone <YOUR_GITHUB_REPOSITORY_URL>
+git clone https://github.com/Logan-Draper/Secure_Messenger.git
 cd PqMessenger
 ```
 
