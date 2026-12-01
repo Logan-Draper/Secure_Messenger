@@ -12,6 +12,7 @@
 
     <!-- Keep crypto source code in its own project -->
     <Compile Remove="PqMessenger.Crypto/**/*.cs" />
+    <Compile Remove="PqMessenger.Server/**/*.cs" />
 
     <ProjectReference Include="PqMessenger.Crypto/PqMessenger.Crypto.csproj" />
 
